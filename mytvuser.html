@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MyTV - Premium</title>
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #E50914; --bg: #050505; --surface: #141414; --text: #ffffff; --text-sec: #b3b3b3; }
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); font-family: 'Poppins', 'Padauk', sans-serif; height: 100%; position: fixed; width: 100%; overflow: hidden; display: flex; flex-direction: column; }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+        .btn { padding: 10px 16px; border: none; border-radius: 8px; color: #fff; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s; }
+        .btn:active { transform: scale(0.95); }
+        .btn-red { background: var(--primary); }
+        .btn-gray { background: #333; }
+        .btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 6px; }
+
+        #login-screen, #player-screen { position: fixed; inset: 0; z-index: 2000; background: var(--bg); width: 100%; height: 100%; }
+        
+        /* LOGIN */
+        #login-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at center, #1a0505 0%, #000000 100%); }
+        .login-box { background: rgba(20, 20, 20, 0.6); backdrop-filter: blur(20px); padding: 40px 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.1); width: 320px; text-align: center; }
+        .app-logo { font-size: 40px; font-weight: 900; color: var(--primary); margin-bottom: 20px; }
+        input { background: #222; border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 12px 15px; width: 100%; margin-bottom: 12px; border-radius: 8px; font-size: 14px; }
+        
+        /* DASHBOARD */
+        #dashboard { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg); }
+        .top-bar { height: 60px; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+        .brand { font-weight: 900; font-size: 22px; color: var(--primary); }
+        
+        .info-bar { background: var(--surface); padding: 8px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; font-size: 11px; color: var(--text-sec); }
+        .info-bar b { color: #fff; margin-left: 5px; }
+
+        .cat-bar { display: flex; gap: 12px; padding: 12px 15px; background: var(--bg); overflow-x: auto; flex-shrink: 0; }
+        .cat-btn { padding: 8px 18px; background: rgba(255,255,255,0.08); border-radius: 50px; color: var(--text-sec); white-space: nowrap; font-size: 13px; font-weight: 500; }
+        .cat-btn.active { background: #fff; color: #000; font-weight: 700; transform: scale(1.05); }
+
+        .grid-container { flex: 1; overflow-y: auto; padding: 15px; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; align-content: start; padding-bottom: 80px; }
+        .card { background: var(--surface); border-radius: 12px; overflow: hidden; position: relative; height: 200px; display: block; cursor: pointer; border: 1px solid rgba(255,255,255,0.1); }
+        .img-box { width: 100%; height: 130px; background: #222; position: relative; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .card-info { padding: 10px; height: 70px; font-size: 13px; color: #eee; line-height: 1.4; overflow: hidden; display: flex; align-items: center; }
+        .badge, .watched-badge { position: absolute; top: 8px; padding: 3px 6px; font-size: 9px; border-radius: 4px; z-index: 5; font-weight: bold; }
+        .badge { right: 8px; background: rgba(0,0,0,0.7); color: #fff; }
+        .watched-badge { left: 8px; background: var(--primary); color: #fff; }
+
+        .load-more-container { grid-column: 1 / -1; text-align: center; margin-top: 10px; }
+
+        /* PLAYER */
+        .player-box { width: 100%; height: 100%; position: relative; background: #000; }
+        #yt-player, #web-frame { width: 100%; height: 100%; position: absolute; top: 0; left: 0; border:none; transition: opacity 0.5s; }
+        #hls-video { width: 100%; height: 100%; position: absolute; top: 0; left: 0; object-fit: contain; z-index: 100; transition: opacity 0.5s; }
+        
+        .player-logo { position: absolute; top: 20px; right: 20px; width: 80px; z-index: 3000; opacity: 0.8; pointer-events: none; display: none; }
+        .marquee-box { position: absolute; bottom: 5px; left: 0; width: 100%; z-index: 3000; pointer-events: none; display: none; overflow: hidden; }
+        .marquee-inner { display: inline-flex; align-items: center; white-space: nowrap; padding-left: 100vw; animation: scroll-left 30s linear infinite; }
+        .marquee-inner span { color: #fff; text-shadow: 2px 2px 4px #000; font-size: 20px; margin-right: 50px; }
+        .marquee-inner img { margin-right: 50px; object-fit: contain; }
+        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+        
+        .side-controls { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 20px; z-index: 3000; pointer-events: none; }
+        .side-btn { width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; backdrop-filter: blur(10px); }
+        .exit-btn { position: absolute; top: 25px; left: 25px; z-index: 999999 !important; pointer-events: auto; background: var(--primary); backdrop-filter: blur(5px); border-radius: 30px; padding: 8px 20px; opacity: 0.9; cursor: pointer; }
+        
+        #resume-toast { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); background: rgba(20,20,20,0.9); color: #fff; padding: 12px 24px; border-radius: 50px; z-index: 3000; opacity: 0; transition: opacity 0.5s; border: 1px solid var(--primary); }
+        
+        .loader-container { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100px; color: var(--text-sec); }
+        .spinner { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        #playlist-view { display: flex; flex-direction: column; height: 100%; }
+        #playlist-grid { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 80px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <div class="app-logo">MyTV</div>
+            <img id="ad-img" src="" class="hidden" style="width:100%; border-radius:10px; margin-bottom:15px;">
+            <p id="ad-msg" class="ui-text" data-key="txt_ad_msg" style="color:var(--text-sec); margin-bottom:15px;">Enter your access code</p>
+            <input id="user-code" style="text-align:center; font-size:20px; letter-spacing:2px; font-weight:bold;" placeholder="CODE">
+            <button id="login-btn" class="btn btn-red ui-text" data-key="txt_login_btn" style="width:100%; padding:12px;" onclick="doLogin()">START WATCHING</button>
+        </div>
+        <div style="margin-top:20px; opacity:0.5;"><small class="ui-text" data-key="txt_version">v3.2 Premium</small></div>
+    </div>
+
+    <div id="dashboard" class="hidden">
+        <div class="top-bar">
+            <span class="brand">MyTV</span>
+            <button class="btn btn-gray ui-text" data-key="txt_exit_btn" style="padding: 6px 14px; border-radius:20px;" onclick="logout()"><i class="fa fa-power-off"></i> Exit</button>
+        </div>
+        <div id="custom-html-area"></div>
+        <div class="info-bar">
+            <span><i class="fa fa-clock"></i> <span class="ui-text" data-key="txt_exp_lbl">Exp:</span> <b id="exp-display">-</b></span>
+            <span><i class="fa fa-mobile-alt"></i> <span class="ui-text" data-key="txt_dev_lbl">Dev:</span> <b id="dev-display">-</b></span>
+        </div>
+        <div class="cat-bar" id="main-cat-bar"></div>
+        <div class="grid-container" id="content-grid"></div>
+    </div>
+
+    <div id="playlist-view" class="hidden">
+        <div class="top-bar">
+            <button class="btn btn-gray" style="border-radius:20px;" onclick="closePlaylist()"><i class="fa fa-arrow-left"></i> Back</button>
+            <div style="text-align:right; max-width: 60%;"><span id="pl-title" style="font-weight:600;">Playlist</span> <small id="pl-count" style="color:var(--primary)"></small></div>
+        </div>
+        <div class="grid-container" id="playlist-grid"></div>
+        <div id="pl-loader" style="text-align:center; padding:10px; display:none; color:var(--text-sec);"><div class="spinner" style="margin:0 auto; width:30px; height:30px;"></div></div>
+    </div>
+
+    <div id="player-screen" class="hidden">
+        <div class="player-box" id="player-container">
+            <button class="btn btn-red exit-btn ui-text" data-key="txt_player_exit" onclick="exitPlayer()"><i class="fa fa-chevron-left"></i> EXIT</button>
+            <div class="side-controls">
+                <div class="side-btn" onclick="toggleFullScreen()"><i class="fa fa-expand"></i></div>
+                <div class="side-btn" onclick="playPrev()"><i class="fa fa-backward-step"></i></div>
+                <div class="side-btn" onclick="playNext()"><i class="fa fa-forward-step"></i></div>
+            </div>
+            <img id="player-logo" class="player-logo" src="">
+            <div id="marquee-box" class="marquee-box"><div id="marquee-inner" class="marquee-inner"></div></div>
+            <div id="resume-toast"><i class="fa fa-play-circle"></i> Resuming Video...</div>
+            <button id="unmute-btn" onclick="unmuteVideo()" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:3001; background:rgba(0,0,0,0.8); color:#fff; border:2px solid #fff; padding:15px 30px; border-radius:50px; display:none; font-weight:bold;"><i class="fa fa-volume-high"></i> TAP FOR SOUND</button>
+            <div id="yt-player"></div>
+            <video id="hls-video" controls playsinline class="hidden"></video>
+            <iframe id="web-frame" class="hidden" src="" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest" defer></script>
+    <script src="https://www.youtube.com/iframe_api" defer></script>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyCAFcrqGsKVYmPe4FK9SZrBnysSoZjUO5Q", authDomain: "mytv-48c79.firebaseapp.com", databaseURL: "https://mytv-48c79-default-rtdb.firebaseio.com", projectId: "mytv-48c79", storageBucket: "mytv-48c79.firebasestorage.app", messagingSenderId: "77856543024", appId: "1:77856543024:web:790fa735c71b45bb9cf8f5" };
+        let YT_KEY = "AIzaSyCnBugQ_-RD3-6ONBKOoHSF9sPKci6X1RI"; 
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        
+        let curUser=null, ytPlayer=null, hls=null, currentPlaylist=[], currentIndex=0, categoryList=[], lastActiveCategory='Live';
+        let ytProgressInterval=null, playerConfig={};
+        let uiTexts = { txt_login_btn: {text:"START WATCHING",size:"15px",bold:true}, txt_ad_msg: {text:"Enter your access code",size:"14px"}, txt_version: {text:"v3.2 Premium",size:"12px"}, txt_exit_btn: {text:"Exit",size:"12px"}, txt_search_ph: {text:"Search YouTube Videos...",size:"14px"}, txt_exp_lbl: {text:"Exp:",size:"11px"}, txt_dev_lbl: {text:"Dev:",size:"11px"}, txt_player_exit: {text:"EXIT",size:"13px"} };
+        
+        // PAGINATION VARS
+        let activeNextToken = '';
+        let isLoadingData = false;
+        let activePlaylistId = '';
+
+        const deviceId = localStorage.getItem('did') || Math.random().toString(36).substring(2);
+        localStorage.setItem('did', deviceId);
+
+        window.onload = () => {
+            const savedCode = localStorage.getItem('my_code');
+            if(savedCode) document.getElementById('user-code').value = savedCode;
+            db.ref('conf').on('value', s=>{
+                const c = s.val() || {};
+                if(c.active_api_key && c.api_keys && c.api_keys[c.active_api_key]) YT_KEY = c.api_keys[c.active_api_key];
+                if(c.ui_texts) { uiTexts = {...uiTexts, ...c.ui_texts}; applyUITexts(); }
+                if(c.theme) document.documentElement.style.setProperty('--primary', c.theme);
+                categoryList = c.categories || ["Live", "Movies", "Series", "Other", "History"];
+                renderCategoryBar();
+                playerConfig = c.player || {};
+                
+                if(c.ad){ 
+                    const msgEl = document.getElementById('ad-msg');
+                    const imgEl = document.getElementById('ad-img');
+                    msgEl.innerText = uiTexts.txt_ad_msg.text || c.ad.msg || "Enter Code"; 
+                    if(c.ad.fs) msgEl.style.fontSize = c.ad.fs;
+                    if(c.ad.fw) msgEl.style.fontWeight = 'bold'; else msgEl.style.fontWeight = 'normal';
+                    if(c.ad.img) { 
+                        imgEl.src = c.ad.img; imgEl.classList.remove('hidden'); 
+                        if(c.ad.imgh) imgEl.style.height = c.ad.imgh + "px"; 
+                    }
+                }
+                if(c.custom_html) document.getElementById('custom-html-area').innerHTML = c.custom_html;
+            });
+        };
+
+        function applyUITexts() {
+            document.querySelectorAll('.ui-text').forEach(el => { const k=el.dataset.key; if(uiTexts[k]){ el.innerText=uiTexts[k].text; el.style.fontSize=uiTexts[k].size; if(uiTexts[k].bold) el.style.fontWeight='bold'; }});
+        }
+
+        function doLogin(){
+            let c = document.getElementById('user-code').value.trim(); if(!c) return alert("Code?"); c=c.toString();
+            const btn = document.getElementById('login-btn');
+            const originalText = btn.innerText;
+            btn.innerText = "Checking...";
+            
+            db.ref('users').child(c).once('value', s=>{
+                const u=s.val(); 
+                if(!u) { btn.innerText = originalText; return alert("Invalid"); }
+                if(Date.now()>u.exp) { btn.innerText = originalText; return alert("Expired"); }
+                
+                const max = u.max || 1; const devs = u.devices || {};
+                if(devs[deviceId] || Object.keys(devs).length < max){
+                    if(!devs[deviceId]) db.ref('users/'+c+'/devices/'+deviceId).set(true);
+                    curUser=c; localStorage.setItem('my_code', c);
+                    
+                    const dObj = new Date(u.exp);
+                    const expStr = dObj.getDate() + "/" + (dObj.getMonth() + 1) + "/" + dObj.getFullYear();
+                    const devCount = (devs[deviceId] ? Object.keys(devs).length : Object.keys(devs).length + 1);
+                    
+                    document.getElementById('exp-display').innerText = expStr;
+                    document.getElementById('dev-display').innerText = devCount + "/" + max;
+                    
+                    switchScreen('dashboard'); 
+                } else { btn.innerText = originalText; alert("Limit Reached"); }
+            });
+        }
+        function logout(){ curUser=null; switchScreen('login-screen'); }
+        function switchScreen(id){ ['login-screen','dashboard','playlist-view','player-screen'].forEach(x=>document.getElementById(x).classList.add('hidden')); document.getElementById(id).classList.remove('hidden'); }
+
+        function renderCategoryBar() {
+            const bar = document.getElementById('main-cat-bar'); bar.innerHTML = '';
+            categoryList.forEach((cat, index) => { if(cat!=='History'){ const btn = document.createElement('div'); btn.className = `cat-btn ${index===0?'active':''}`; btn.innerText = cat; btn.onclick = function() { loadCat(this, cat); }; bar.appendChild(btn); }});
+            const histBtn = document.createElement('div'); histBtn.className = 'cat-btn'; histBtn.innerText = 'History'; histBtn.onclick = function() { loadCat(this, 'History'); }; bar.appendChild(histBtn);
+            const activeBtn = document.querySelector('.cat-btn.active'); if(activeBtn) activeBtn.click();
+        }
+
+        function loadCat(btn, cat){
+            document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+            lastActiveCategory = cat; 
+            
+            const g=document.getElementById('content-grid'); g.innerHTML=`<div class="loader-container"><div class="spinner"></div></div>`;
+            const histData = JSON.parse(localStorage.getItem('tv_history')) || [];
+            
+            if(cat === 'History') {
+                g.innerHTML = ''; if(histData.length > 0) {
+                     const clearBtn = document.createElement('div'); clearBtn.style.gridColumn = "1/-1"; clearBtn.style.textAlign = "right"; clearBtn.innerHTML = `<button class="btn btn-red" onclick="clearHistory()"><i class="fa fa-trash"></i> Clear</button>`; g.appendChild(clearBtn);
+                     currentPlaylist = histData; histData.forEach((v,i)=>renderCard(g, v, i, true, i));
+                } else g.innerHTML='<div style="color:#aaa; grid-column:1/-1; text-align:center;">No History</div>';
+                return;
+            }
+            db.ref('content/'+cat).once('value', s=>{
+                g.innerHTML=''; const d=s.val(); if(!d) return g.innerHTML='<div style="color:#aaa; grid-column:1/-1; text-align:center;">No Content</div>';
+                currentPlaylist = [];
+                Object.values(d).forEach((v, i)=>{ currentPlaylist.push(v); const isWatched = histData.some(h=>h.url===v.url); renderCard(g, v, i, isWatched, i); });
+            });
+        }
+
+        function renderCard(container, v, index, isWatched, displayIndex) {
+            const div = document.createElement('div');
+            
+            div.className='card';
+            const thumb = v.thumb || "https://via.placeholder.com/300x170";
+            let badgeText = (v.type === 'playlist' ? (v.count?v.count+' Vids':'Playlist') : (v.type==='channel'?'Channel':''));
+            const typeBadge = badgeText ? `<div class="badge">${badgeText}</div>` : '';
+            const watchedBadge = isWatched ? `<div class="watched-badge">Watched</div>` : '';
+            div.innerHTML = `<div class="img-box">${watchedBadge}<img src="${thumb}">${typeBadge}</div><div class="card-info"><span style="margin-right:5px;font-weight:bold;color:var(--primary)">${displayIndex+1}.</span>${v.title}</div>`;
+            div.onclick = () => (v.type==='playlist'||v.type==='channel') ? openPlaylist(v) : playIndex(index);
+            
+            container.appendChild(div);
+        }
+
+        // --- OPEN PLAYLIST / CHANNEL ---
+        function openPlaylist(item) {
+            switchScreen('playlist-view'); 
+            document.getElementById('pl-title').innerText = item.title;
+            const g = document.getElementById('playlist-grid');
+            g.innerHTML = '';
+            
+            activePlaylistId = item.url;
+            activeNextToken = '';
+            isLoadingData = false;
+            currentPlaylist = [];
+            addToHistory(item);
+            
+            fetchPlaylistItems(item.url); 
+        }
+
+        // --- FETCH WITH INFINITE SCROLL ---
+        function fetchPlaylistItems(pid, token = '') {
+            if(isLoadingData) return;
+            isLoadingData = true;
+            
+            const loader = document.getElementById('pl-loader');
+            loader.style.display = 'block';
+
+            fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${pid}&key=${YT_KEY}&pageToken=${token}`)
+            .then(res => res.json()).then(json => {
+                loader.style.display = 'none';
+                if (json.items) {
+                    const g = document.getElementById('playlist-grid');
+                    const validItems = json.items.filter(i => i.snippet.title !== "Private video" && i.snippet.title !== "Deleted video");
+                    
+                    const startIdx = currentPlaylist.length;
+                    validItems.forEach((ep, i) => {
+                        const vObj = { type: 'youtube', url: ep.snippet.resourceId.videoId, title: ep.snippet.title, thumb: ep.snippet.thumbnails.medium?.url };
+                        currentPlaylist.push(vObj); 
+                        renderCard(g, vObj, startIdx+i, false, startIdx+i);
+                    });
+                    
+                    document.getElementById('pl-count').innerText = `${currentPlaylist.length} Videos`;
+                    activeNextToken = json.nextPageToken || '';
+                } else if(json.error) {
+                    alert("API Error: " + json.error.message);
+                }
+                isLoadingData = false;
+            }).catch(e => {
+                loader.style.display = 'none';
+                alert("Connection Error");
+                isLoadingData = false;
+            });
+        }
+
+        // --- SCROLL LISTENER FOR PLAYLIST VIEW ---
+        document.getElementById('playlist-grid').addEventListener('scroll', function() {
+            if(this.scrollTop + this.clientHeight >= this.scrollHeight - 100) {
+                if(activeNextToken && !isLoadingData) {
+                    fetchPlaylistItems(activePlaylistId, activeNextToken);
+                }
+            }
+        });
+
+        function closePlaylist(){ switchScreen('dashboard'); }
+
+        function playIndex(index) { currentIndex = index; play(currentPlaylist[index]); }
+        function playNext() { if(currentIndex < currentPlaylist.length - 1) { currentIndex++; play(currentPlaylist[currentIndex]); } }
+        function playPrev() { if(currentIndex > 0) { currentIndex--; play(currentPlaylist[currentIndex]); } }
+        
+        function play(v){
+            addToHistory(v); switchScreen('player-screen');
+            const yt=document.getElementById('yt-player'), hlsV=document.getElementById('hls-video'), web=document.getElementById('web-frame');
+            const logo = document.getElementById('player-logo'), marquee = document.getElementById('marquee-box');
+            
+            logo.src = playerConfig.logo || ""; logo.style.display = playerConfig.logo ? 'block' : 'none';
+            if(playerConfig.logo_w) logo.style.width = playerConfig.logo_w + "px";
+
+            if(playerConfig.text || playerConfig.marquee_imgs) {
+                marquee.style.display = 'flex';
+                let content = "";
+                if(playerConfig.text) content += `<span style="font-size:${playerConfig.fs||'16px'}; font-weight:${playerConfig.fw?'bold':'normal'}">${playerConfig.text}</span>`;
+                if(playerConfig.marquee_imgs) {
+                    const imgUrls = playerConfig.marquee_imgs.split('\n');
+                    imgUrls.forEach(url => { if(url.trim()) content += `<img src="${url.trim()}" style="height:${playerConfig.img_h||30}px;">`; });
+                }
+                document.getElementById('marquee-inner').innerHTML = content;
+            } else marquee.style.display = 'none';
+
+            yt.style.display='none'; hlsV.classList.add('hidden'); web.classList.add('hidden'); web.src = "";
+            document.getElementById('unmute-btn').style.display = 'none';
+            if(hls) { hls.destroy(); hls = null; } if(ytPlayer) ytPlayer.stopVideo(); clearInterval(ytProgressInterval);
+            hlsV.pause(); hlsV.removeAttribute('src');
+
+            const savedTime = parseInt(localStorage.getItem('resume_' + v.url)) || 0;
+            if(savedTime > 0) showToast();
+
+            if(v.type === 'website') { web.src = v.url; web.classList.remove('hidden'); }
+            else if(v.type==='m3u8'){ 
+                hlsV.classList.remove('hidden'); hlsV.onended = playNext; hlsV.currentTime = savedTime;
+                hlsV.ontimeupdate = () => { if(hlsV.currentTime > 5) localStorage.setItem('resume_'+v.url, Math.floor(hlsV.currentTime)); };
+                if(Hls.isSupported()){ hls = new Hls(); hls.loadSource(v.url); hls.attachMedia(hlsV); hls.on(Hls.Events.MANIFEST_PARSED,()=>hlsV.play()); } 
+                else if(hlsV.canPlayType('application/vnd.apple.mpegurl')){ hlsV.src=v.url; hlsV.play(); }
+            } else { 
+                yt.style.display='block'; 
+                if(!ytPlayer) { 
+                    ytPlayer = new YT.Player('yt-player', { height: '100%', width: '100%', videoId: v.url, 
+                        playerVars: { 'autoplay': 1, 'playsinline': 1, 'rel': 0, 'showinfo': 0, 'modestbranding': 1, 'start': savedTime },
+                        events: { 'onStateChange': onPlayerStateChange }
+                    }); 
+                } else ytPlayer.loadVideoById({'videoId': v.url, 'startSeconds': savedTime}); 
+            }
+        }
+        function onPlayerStateChange(e) {
+            if (e.data === YT.PlayerState.PLAYING) {
+                if(ytProgressInterval) clearInterval(ytProgressInterval);
+                ytProgressInterval = setInterval(() => { if(ytPlayer && typeof ytPlayer.getCurrentTime==='function') { const t=ytPlayer.getCurrentTime(); if(t>5) localStorage.setItem('resume_'+currentPlaylist[currentIndex].url, Math.floor(t)); } }, 5000);
+            } else if (e.data === YT.PlayerState.ENDED) { localStorage.removeItem('resume_'+currentPlaylist[currentIndex].url); playNext(); }
+        }
+        
+        function exitPlayer(){ 
+            if(ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); 
+            clearInterval(ytProgressInterval); 
+            document.getElementById('hls-video').pause(); 
+            document.getElementById('web-frame').src="";
+            if (document.fullscreenElement) {
+                document.exitFullscreen().then(() => { forceCloseUI(); }).catch(() => { forceCloseUI(); });
+            } else { forceCloseUI(); }
+        }
+        function forceCloseUI() {
+            document.getElementById('player-screen').classList.add('hidden');
+            if(!document.getElementById('playlist-view').classList.contains('hidden')){ /* stay */ } 
+            else { document.getElementById('dashboard').classList.remove('hidden'); }
+        }
+        
+        function showToast() { const t=document.getElementById('resume-toast'); t.style.opacity=1; setTimeout(()=>t.style.opacity=0, 3000); }
+        function unmuteVideo() { if(ytPlayer) ytPlayer.unMute(); document.getElementById('unmute-btn').style.display='none'; }
+        function toggleFullScreen() { const el=document.getElementById('player-container'); (!document.fullscreenElement) ? el.requestFullscreen().catch(e=>{}) : document.exitFullscreen(); }
+        function addToHistory(v) { let h = JSON.parse(localStorage.getItem('tv_history')) || []; h = h.filter(x=>x.url!==v.url); h.unshift(v); if(h.length>30) h.pop(); localStorage.setItem('tv_history', JSON.stringify(h)); }
+        function clearHistory() { if(confirm("Clear?")) { localStorage.removeItem('tv_history'); loadCat(document.querySelector('.cat-btn:last-child'), 'History'); } }
+        
+        window.onpopstate = function() { 
+            if(!document.getElementById('player-screen').classList.contains('hidden')) exitPlayer(); 
+            else if(!document.getElementById('playlist-view').classList.contains('hidden')) closePlaylist(); 
+        };
+    </script>
+</body>
+</html>
